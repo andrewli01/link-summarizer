@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Link Summarizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Lora:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:       #1a1a18;
+      --ink-mid:   #5a5a56;
+      --ink-faint: #a8a8a2;
+      --paper:     #f7f6f2;
+      --surface:   #ffffff;
+      --rule:      #e2e0d8;
+      --accent:    #2d5be3;
+      --accent-bg: #eef2fd;
+      --danger:    #c0392b;
+      --danger-bg: #fdf2f1;
+      --radius:    10px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 4rem 1.5rem 6rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-family: 'Lora', serif;
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 400;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      margin-top: 0.85rem;
+      font-size: 15px;
+      color: var(--ink-mid);
+      line-height: 1.6;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: 2rem;
+      width: 100%;
+      max-width: 620px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: 0 1rem;
+      height: 42px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]::placeholder { color: var(--ink-faint); }
+    input[type="text"]:focus { border-color: var(--accent); }
+
+    button {
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+      border-radius: var(--radius);
+      padding: 0 1.25rem;
+      height: 42px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    button:hover { opacity: 0.88; }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--rule);
+      margin: 1.5rem 0;
+    }
+
+    /* States */
+    #state-idle, #state-loading, #state-result, #state-error {
+      display: none;
+    }
+
+    #state-idle { display: block; }
+
+    .idle-hint {
+      font-size: 13px;
+      color: var(--ink-faint);
+      line-height: 1.6;
+      margin-top: 1.25rem;
+    }
+
+    .idle-hint strong { color: var(--ink-mid); font-weight: 500; }
+
+    /* Loading */
+    .loading-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0.5rem 0;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--rule);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-label {
+      font-size: 14px;
+      color: var(--ink-mid);
+    }
+
+    /* Result */
+    .result-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+
+    .result-text {
+      font-family: 'Lora', serif;
+      font-size: 17px;
+      line-height: 1.75;
+      color: var(--ink);
+    }
+
+    .result-source {
+      margin-top: 1rem;
+      font-size: 12px;
+      color: var(--ink-faint);
+      word-break: break-all;
+    }
+
+    .result-source a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .result-source a:hover { text-decoration: underline; }
+
+    .again-btn {
+      margin-top: 1.25rem;
+      background: transparent;
+      color: var(--ink-mid);
+      border: 1px solid var(--rule);
+      font-size: 13px;
+      height: 36px;
+      padding: 0 1rem;
+    }
+
+    .again-btn:hover { background: var(--paper); opacity: 1; }
+
+    /* Error */
+    .error-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--danger);
+      margin-bottom: 0.5rem;
+    }
+
+    .error-text {
+      font-size: 14px;
+      color: var(--danger);
+      line-height: 1.6;
+    }
+
+    footer {
+      margin-top: 3rem;
+      font-size: 12px;
+      color: var(--ink-faint);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <p class="eyebrow">Powered by Claude AI</p>
+    <h1>Read any link,<br /><em>instantly summarized.</em></h1>
+    <p class="subtitle">Paste a URL — Claude fetches the page and distills it<br />into a clear, concise summary.</p>
+  </header>
+
+  <div class="card">
+    <div class="input-row">
+      <input type="text" id="urlInput" placeholder="https://example.com/article" />
+      <button id="btn" onclick="summarize()">Summarize</button>
+    </div>
+
+    <hr class="divider" />
+
+    <div id="state-idle">
+      <p class="idle-hint">
+        Try any article, blog post, Wikipedia page, or documentation URL.<br />
+        <strong>Tip:</strong> Make sure the page is publicly accessible (no login required).
+      </p>
+    </div>
+
+    <div id="state-loading">
+      <div class="loading-wrap">
+        <div class="spinner"></div>
+        <span class="loading-label">Claude is reading the page…</span>
+      </div>
+    </div>
+
+    <div id="state-result">
+      <p class="result-label">Summary</p>
+      <p class="result-text" id="summaryText"></p>
+      <p class="result-source">Source: <a id="sourceLink" href="#" target="_blank" rel="noopener"></a></p>
+      <button class="again-btn" onclick="reset()">← Summarize another link</button>
+    </div>
+
+    <div id="state-error">
+      <p class="error-label">Something went wrong</p>
+      <p class="error-text" id="errorText"></p>
+    </div>
+  </div>
+
+  <footer>Runs locally &mdash; your API key never leaves your machine.</footer>
+
+  <script>
+    const states = ['idle', 'loading', 'result', 'error'];
+
+    function show(name) {
+      states.forEach(s => {
+        document.getElementById('state-' + s).style.display = s === name ? 'block' : 'none';
+      });
+    }
+
+    function reset() {
+      document.getElementById('urlInput').value = '';
+      document.getElementById('btn').disabled = false;
+      show('idle');
+      document.getElementById('urlInput').focus();
+    }
+
+    async function summarize() {
+      const url = document.getElementById('urlInput').value.trim();
+      const btn = document.getElementById('btn');
+
+      if (!url) {
+        document.getElementById('urlInput').focus();
+        return;
+      }
+
+      if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        document.getElementById('errorText').textContent = 'Please include https:// at the start of the URL.';
+        show('error');
+        return;
+      }
+
+      btn.disabled = true;
+      show('loading');
+
+      try {
+        const res = await fetch('/summarize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || 'Server error');
+        }
+
+        document.getElementById('summaryText').textContent = data.summary;
+        document.getElementById('sourceLink').href = url;
+        document.getElementById('sourceLink').textContent = url;
+        show('result');
+
+      } catch (err) {
+        document.getElementById('errorText').textContent = err.message || 'Could not reach the server. Is server.py running?';
+        show('error');
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById('urlInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') summarize();
+    });
+  </script>
+
+</body>
+</html>
